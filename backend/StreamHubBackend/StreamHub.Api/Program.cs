@@ -1,15 +1,26 @@
+using Microsoft.AspNetCore.HttpLogging;
 using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Logging.ClearProviders();
+builder.Logging.AddJsonConsole();
 
+// Services.
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+builder.Services.AddHttpLogging(options =>
+{
+    options.LoggingFields =
+        HttpLoggingFields.RequestPropertiesAndHeaders |
+        HttpLoggingFields.ResponsePropertiesAndHeaders;
+});
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+app.UseHttpLogging();
+
+// HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
