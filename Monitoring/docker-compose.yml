@@ -1,0 +1,75 @@
+
+services:
+
+  # Dashboard
+  grafana:
+    image: grafana/grafana:latest
+    container_name: streamhub-grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    restart: unless-stopped
+
+  # Metrics storage
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: streamhub-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+
+  # Log storage
+  loki:
+    image: grafana/loki:latest
+    container_name: streamhub-loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - loki-data:/loki
+    restart: unless-stopped
+
+  # Distributed trace storage
+  tempo:
+    image: grafana/tempo:latest
+    container_name: streamhub-tempo
+    command:
+      - "-config.file=/etc/tempo.yaml"
+    ports:
+      - "127.0.0.1:3200:3200"
+    volumes:
+      - tempo-data:/var/tempo
+      - ./tempo.yml:/etc/tempo.yaml:ro
+    restart: unless-stopped
+
+  # OpenTelemetry Collector
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: streamhub-otel-collector
+    command:
+      - "--config=/etc/otelcol-contrib/config.yaml"
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - ./otel-collector.yml:/etc/otelcol-contrib/config.yaml:ro
+    depends_on:
+      - tempo
+      - loki
+    restart: unless-stopped
+
+volumes:
+  grafana-data:
+  prometheus-data:
+  loki-data:
+  tempo-data:
